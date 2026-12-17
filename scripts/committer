@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Commit only named paths. Supports an initial commit without resetting the index.
+set -euo pipefail
+if [ "$#" -lt 2 ]; then
+  printf 'Usage: scripts/committer "type: message" path...\n' >&2
+  exit 2
+fi
+message=$1
+shift
+if [[ "$message" != *[![:space:]]* ]]; then
+  printf 'A commit message is required.\n' >&2
+  exit 2
+fi
+if ! git diff --cached --quiet; then
+  printf 'Review existing staged changes before running this helper.\n' >&2
+  exit 1
+fi
+for path in "$@"; do
+  if [ "$path" = . ] || [ "$path" = :/ ] || [ "$path" = '*' ]; then
+    printf 'List the specific paths to commit.\n' >&2
+    exit 2
+  fi
+  if [ ! -e "$path" ] && ! git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+    printf 'Unknown path: %s\n' "$path" >&2
+    exit 2
+  fi
+done
+git add -- "$@"
+git diff --cached --check
+git commit -m "$message" -- "$@"

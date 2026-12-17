@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Unkernel | Dot computer</title>
+  <link rel="stylesheet" href="/tab.css">
+  <script type="module" src="/tab.mjs"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div class="brand"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v14H2zM6 9l3 3-3 3m6 0h5"/></svg> dots / unkernel</div>
+      <div id="state" role="status">Booting</div>
+    </header>
+    <h1>Debian in this tab</h1>
+    <p id="help">Starting a temporary Linux guest. No login or shared host folders.</p>
+    <div class="connect" hidden>
+      <div><code id="pair"></code><button type="button" id="copy">Copy command</button></div>
+      <small>Run on the host as the user who started this demo. Only pair your own tab.</small>
+    </div>
+    <section aria-label="Guest command history">
+      <div class="bar">
+        <b>Guest shell</b><span>arm64</span><button type="button" id="clear">Clear</button>
+      </div>
+      <pre id="output" role="log" tabindex="0">Loading the Linux kernel…</pre>
+      <form><label for="command">$</label><input id="command" autocomplete="off" spellcheck="false"
+        placeholder="Try uname -m" aria-label="Run in Debian" disabled>
+        <button type="submit" id="run" disabled>Run</button></form>
+    </section>
+    <footer><span>Guest network off</span><span>Closing or refreshing clears the guest.</span></footer>
+  </main>
+</body>
+</html>

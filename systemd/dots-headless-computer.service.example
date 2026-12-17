@@ -1,0 +1,38 @@
+[Unit]
+Description=Headless computer for an existing ChatGPT dot
+Wants=network-online.target
+After=network-online.target
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# The launcher only switches UIDs. It drops privileges before processing login data.
+ExecStart=/usr/bin/python3 -ISB /opt/dots-headless-computer/service.py
+RuntimeDirectory=dots-headless-computer
+RuntimeDirectoryMode=0711
+UMask=0077
+Restart=always
+RestartSec=60
+TimeoutStopSec=15
+KillMode=mixed
+MemoryMax=768M
+TasksMax=256
+LimitCORE=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/lib/dots-auth /var/lib/dots-run /run/dots-headless-computer
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+CapabilityBoundingSet=CAP_SETUID CAP_SETGID CAP_CHOWN
+AmbientCapabilities=
+StandardOutput=null
+StandardError=null
+
+[Install]
+WantedBy=multi-user.target

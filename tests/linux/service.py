@@ -1,0 +1,115 @@
+#!/usr/bin/env python3
+"""Systemd-only offline fixture. This file is never installed by setup.sh."""
+
+import base64
+import json
+import os
+from pathlib import Path
+import pwd
+import resource
+import subprocess
+import sys
+
+sys.path.insert(0, "/opt/dots-headless-computer")
+import connector
+import service
+import smoke
+
+ROOT = Path(__file__).resolve().parent
+TEST = ROOT / "login"
+TOKEN = (
+    "fixture."
+    + base64.urlsafe_b64encode(
+        json.dumps(
+            {
+                "exp": 4102444800,
+                "https://api.openai.com/auth": {
+                    "chatgpt_account_id": "test-workspace",
+                    "chatgpt_user_id": "test-user",
+                },
+            }
+        ).encode()
+    )
+    .decode()
+    .rstrip("=")
+    + ".test"
+)
+
+
+def fixture_login():
+    os.umask(0o077)
+    assert os.getuid() == pwd.getpwnam(service.AUTH).pw_uid
+    config = {
+        "home": str(TEST),
+        "runtime": str(service.RUNTIME / "auth"),
+        "binary": str(service.BINARY),
+        "binary_sha256": connector.checksum(service.BINARY),
+        "owner_hash": connector.owner_hash(TOKEN),
+        "environment_id": "offline-test",
+    }
+    (TEST / ".codex").mkdir()
+    connector.record_once(
+        TEST / ".codex/auth.json",
+        {
+            "auth_mode": "chatgpt",
+            "tokens": {"access_token": TOKEN, "refresh_token": "fixture-only", "id_token": "fixture-only"},
+        },
+    )
+    print(json.dumps(config))
+
+
+def offline_executor(binary, args, env):
+    assert os.getuid() == pwd.getpwnam(service.WORKER).pw_uid
+    assert binary == service.BINARY and args[-2:] == ["--chatgpt-token-stdin", "--exit-on-stdin-close"]
+    assert "--remote" in args and "--listen" not in args and "offline-test" in args
+    assert TOKEN not in str(args) + str(env)
+    assert os.environ.get("OPENAI_API_KEY") is None
+    assert not os.access(TEST / ".codex/auth.json", os.R_OK)
+    assert not os.access(service.home(service.AUTH), os.X_OK)
+    assert not os.access(service.RUNTIME / "auth", os.X_OK)
+    assert not os.access(service.CONFIG, os.R_OK)
+    assert "NoNewPrivs:\t1" in Path("/proc/self/status").read_text()
+    assert "CapEff:\t0000000000000000" in Path("/proc/self/status").read_text()
+    assert sys.stdin.buffer.readline() == TOKEN.encode() + b"\n"
+    command = subprocess.run([binary, "--version"], env=env, check=True, capture_output=True)
+    assert b"codex-cli" in command.stdout
+    cwd = os.getcwd()
+    result = smoke.exec_probe({"binary": str(binary), "home": cwd, "runtime": cwd}, restricted=True)
+    (service.RUNTIME / "worker/sandbox").write_text(result)
+    path = service.RUNTIME / "worker/received"
+    path.write_text(str(os.getpid()))
+    assert not sys.stdin.buffer.read(1)
+
+
+def launch():
+    # Keep the real process tree, UIDs, hashing, unit protections and pipe.
+    # Only the last execve and paths for this unit's private fixture are changed.
+    service.BASE = ROOT
+    service.CONFIG = ROOT / "config.json"
+    service.RUNTIME = Path("/run/dots-offline-" + ROOT.name.split("-")[-1])
+    actual_home = service.home
+    actual_check = service.read_config
+
+    def test_config():
+        try:
+            service.home = lambda user: TEST if user == service.AUTH else actual_home(user)
+            return actual_check()
+        finally:
+            service.home = actual_home
+
+    service.read_config = test_config
+    resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+    os.umask(0o077)
+    if len(sys.argv) == 1:
+        return service.launch()
+    if sys.argv[1:] == ["fixture"]:
+        fixture_login()
+        return 0
+    assert sys.argv[1:] == ["worker", "offline-test"]
+    os.execve = offline_executor
+    service.worker("offline-test")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(launch())

@@ -1,0 +1,43 @@
+* { box-sizing: border-box }
+:root { color-scheme: dark; font: 16px/1.5 system-ui, sans-serif; color: #e7ecec; background: #101518 }
+body { margin: 0 }
+main { width: min(840px, 91%); margin: clamp(24px, 6vh, 68px) auto }
+header, footer, .brand, .connect div, .bar, form { display: flex; align-items: center; gap: 12px }
+header, footer, .connect div { justify-content: space-between }
+header { padding-bottom: 20px; border-bottom: 1px solid #30393c; color: #c3cccc }
+.brand { font: 600 15px ui-monospace, monospace }
+svg { width: 25px; height: 25px; fill: none; stroke: #91e3b2; stroke-width: 1.7; stroke-linejoin: round }
+#state { display: flex; align-items: center; gap: 8px; font-size: 13px }
+#state::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: #ecb955 }
+#state[data-ready]::before { background: #74daa5 }
+h1 { margin: 34px 0 0; font-size: clamp(29px, 4vw, 42px); letter-spacing: -.045em; font-weight: 580 }
+p { color: #b6c2c6; margin: 5px 0 24px }
+.connect { background: #1b2627; padding: 18px 22px; border-radius: 10px; margin-bottom: 22px }
+.connect div { flex-wrap: wrap }
+code { font: 15px/1.45 ui-monospace, monospace; color: #93ebbb; overflow-wrap: anywhere }
+[data-owner-prompt] code { font-size: 24px; letter-spacing: .14em }
+small, footer { color: #a7b3b7; font-size: 13px }
+small { display: block; margin-top: 10px }
+button { cursor: pointer; font: 550 13px system-ui, sans-serif; background: #273336; color: #e0eaea;
+  padding: 8px 14px; border: 1px solid #415154; border-radius: 6px }
+button:hover { background: #35444a }
+:focus-visible { outline: 2px solid #83ceff; outline-offset: 3px }
+section { background: #090e10; border: 1px solid #353f42; border-radius: 12px; overflow: hidden }
+.bar { padding: 11px 20px; background: #192124; font-size: 14px; color: #d3dddb }
+.bar b { font-weight: 550 }
+.bar span { font: 13px ui-monospace, monospace; color: #9daeb4 }
+#clear { margin-left: auto; background: transparent; border: none; padding: 5px; color: #bdc9ce }
+pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; height: clamp(180px, 35vh, 360px);
+  overflow: auto; padding: 20px; font: 14px/1.65 ui-monospace, monospace; color: #cfdfdf }
+form { border-top: 1px solid #253136; padding: 14px 20px; font: 16px ui-monospace, monospace; color: #88dfb1 }
+input { flex: 1; background: none; color: #f3fbfc; font: inherit; border: none; min-width: 0; padding: 5px }
+#run { background: #8be8b6; border-color: transparent; color: #102b1e; padding-inline: 20px }
+#run:hover { background: #bdf8d3 }
+#run:disabled { opacity: .5 }
+footer { margin-top: 14px; flex-wrap: wrap }
+@media (max-width: 520px) {
+  .connect, form, .bar, pre { padding: 13px }
+  .connect div { align-items: flex-start }
+  footer { gap: 4px }
+  .brand { font-size: 13px }
+}
