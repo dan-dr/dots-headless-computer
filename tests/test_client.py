@@ -20,6 +20,18 @@ import install
 
 
 class Browser(unittest.TestCase):
+    def test_owner_gets_project_path_only_after_success(self):
+        for result in (0, 1):
+            with (
+                patch.object(sys, "argv", ["connect.sh", "my-server"]),
+                patch.object(client.resource, "setrlimit"),
+                patch.object(client.os, "umask"),
+                patch.object(client, "private_session", return_value=result),
+                contextlib.redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(client.main(), result)
+            self.assertEqual(client.WORKSPACE_HINT in output.getvalue(), result == 0)
+
     def test_empty_pty_read_ends_the_session_even_on_older_mac_python(self):
         watcher = Mock()
         with patch.object(client.os, "read", return_value=b""), self.assertRaises(OSError):
@@ -182,6 +194,17 @@ class Deployment(unittest.TestCase):
         self.assertEqual(self.send.call_args.args[1], client.admin("wait", after=42))
         self.assertIn("setup.sh provision", self.send.call_args_list[1].args[1])
         self.assertNotIn("device-auth", self.output.getvalue())
+        self.assertIn(client.WORKSPACE_HINT, self.output.getvalue())
+
+    def test_project_path_only_after_verified_report(self):
+        self.send.side_effect = [10, 0, 1, 10, 0, 0]
+        with self.assertRaises(SystemExit):
+            deploy.deploy("my-server", report_only=True)
+        self.assertNotIn(client.WORKSPACE_HINT, self.output.getvalue())
+        deploy.deploy("my-server", report_only=True)
+        self.assertIn("/var/lib/dots-run", self.output.getvalue())
+        self.assertIn("read-only", self.output.getvalue())
+        self.window.assert_not_called()
 
     def test_noninteractive_preparation_never_opens_browser(self):
         deploy.deploy("my-server", prepare_only=True)

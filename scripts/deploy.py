@@ -192,6 +192,7 @@ def deploy(
             return
         if report_only:
             checked_remote(host, client.admin("report"))
+            print(client.WORKSPACE_HINT)
             return
         if not resume:
             checked_remote(host, client.admin("status"))
@@ -217,6 +218,7 @@ def deploy(
         raise SystemExit("Open a private terminal on your own computer and run ./connect.sh " + host)
     print("Private window requested. Waiting for the owner's sign-in and approval.", flush=True)
     checked_remote(host, client.admin("wait", after=after))
+    print(client.WORKSPACE_HINT)
 
 
 def main():
