@@ -9,6 +9,7 @@ import pwd
 import resource
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, "/opt/dots-headless-computer")
 import connector
@@ -58,6 +59,18 @@ def fixture_login():
     print(json.dumps(config))
 
 
+def check_worker_home(env):
+    """Test the service's filesystem view before any additional per-task restrictions."""
+    project = service.home(service.WORKER)
+    assert project == Path("/var/lib/dots-run") == Path(env["HOME"])
+    assert not os.access("/home", os.X_OK)
+    with tempfile.TemporaryFile(dir=project) as scratch:
+        scratch.write(b"worker")
+        scratch.seek(0)
+        assert scratch.read() == b"worker"
+        assert os.fstat(scratch.fileno()).st_uid == os.getuid()
+
+
 def offline_executor(binary, args, env):
     assert os.getuid() == pwd.getpwnam(service.WORKER).pw_uid
     assert binary == service.BINARY and args[-2:] == ["--chatgpt-token-stdin", "--exit-on-stdin-close"]
@@ -68,6 +81,7 @@ def offline_executor(binary, args, env):
     assert not os.access(service.home(service.AUTH), os.X_OK)
     assert not os.access(service.RUNTIME / "auth", os.X_OK)
     assert not os.access(service.CONFIG, os.R_OK)
+    check_worker_home(env)
     assert "NoNewPrivs:\t1" in Path("/proc/self/status").read_text()
     assert "CapEff:\t0000000000000000" in Path("/proc/self/status").read_text()
     assert sys.stdin.buffer.readline() == TOKEN.encode() + b"\n"

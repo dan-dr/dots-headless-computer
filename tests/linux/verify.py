@@ -147,6 +147,7 @@ if __name__ == "__main__":
         systemctl("start")
         first = wait_for_pair()
         print("PASS  Separate UIDs, private login, pipe, no effective capabilities.")
+        print("PASS  Worker can write in /var/lib/dots-run and cannot traverse /home inside systemd.")
         sandbox = (RUNTIME / "worker/sandbox").read_text()
         print(sandbox)
         assert sandbox.startswith("PASS  "), "The service could not run a restricted command."

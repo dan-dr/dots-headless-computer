@@ -23,6 +23,14 @@ For an end-to-end test, add this sentence to the prompt if your agent can messag
 
 > You may send MyDot one read-only test on the new computer. Use the generated request and compare the reply on the server. Tell me which checks passed.
 
+## Where your dot can work
+
+Use **`/var/lib/dots-run`** for project files. The service hides `/home`, and the dot may start in a temporary directory. To try a write, replace `Debian-a1b2c3d4` with the computer name from setup.
+
+> On Debian-a1b2c3d4, create /var/lib/dots-run/hello.txt with the word hello, only if the file is absent. Read it back. If the task is read-only or access is denied, stop and tell me.
+
+Individual tasks can still be read-only. You can [verify a write independently](docs/usage.md#prove-that-the-dot-can-use-this-host) without changing permissions.
+
 ## Run it yourself
 
 Use a trusted macOS or Linux computer with Python 3.9+, Git and a verified SSH connection. The target needs Linux x86-64 or ARM64, systemd, 650 MiB free, outbound internet and root or noninteractive sudo. Review the checkout before running it.

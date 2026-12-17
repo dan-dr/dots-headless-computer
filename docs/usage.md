@@ -110,6 +110,14 @@ On the server, run the commands below from the matching checkout or `/opt/dots-h
 | `sudo ./setup.sh inspect` | Private, interactive inspection of the selected dot. |
 | `sudo ./setup.sh inspect-link` | Private inspection of a specific dot when discovery cannot identify it. |
 
+## Where to put files
+
+Give your dot an absolute path under `/var/lib/dots-run` when you want to keep a file. This is the service account's home. The service starts the executor in a temporary directory under `/run`. A task can choose another working directory.
+
+**Why does a path under `/home` return `Permission denied`?** The service uses `ProtectHome=yes` to hide normal Linux home directories. Your dot runs as `dots-run`, even when you installed the connector over SSH as a different user. It cannot reach your SSH account's files there.
+
+If you intend to create a file, specify a new name under `/var/lib/dots-run` and ask the dot to stop if the file exists or the task disallows writes. To [check independently](#prove-that-the-dot-can-use-this-host), use the optional write test. A cloud task can impose a read-only filesystem even where the Linux account normally has write access. Keep the restrictions in place and report the exact error.
+
 ## What the dot can reach
 
 | Location | Purpose |
@@ -152,6 +160,6 @@ Run `sudo ./setup.sh start` and check `sudo ./setup.sh status`. If a token may h
 | Offline, disabled or restarting | Check the clock, disk space and outbound HTTPS and WebSockets. Use `systemctl show dots-headless-computer -p ActiveState -p SubState -p NRestarts -p Result`. Service output is suppressed to protect account data. |
 | Online but “Open the app on this device” | Use `sudo ./setup.sh inspect` privately. If eligible and unattached, run the private wizard. Stop on a denial. |
 | HTTP 404, challenge, changed thread or blocked grant | Verify the exact active chat in the same workspace. Retry only a read-only inspection after access recovers. Never create a replacement computer to work around an error. |
-| Command or write denied | Confirm the exact task, working directory and account. A cloud task can impose further limits. Do not grant sudo, loosen permissions or disable the sandbox. |
+| Command or write denied | Check [where the file belongs](#where-to-put-files) and the task's permissions. Do not grant sudo, loosen permissions or disable the sandbox. |
 
 Keep the checkout used for installation. Upstream changes can break the undocumented steps. [Protocol](protocol.md) explains what the client checks, and [verification](verification.md) distinguishes live results from local tests.
