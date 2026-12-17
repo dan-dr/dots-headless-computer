@@ -116,7 +116,9 @@ Give your dot an absolute path under `/var/lib/dots-run` when you want to keep a
 
 **Why does a path under `/home` return `Permission denied`?** The service uses `ProtectHome=yes` to hide normal Linux home directories. Your dot runs as `dots-run`, even when you installed the connector over SSH as a different user. It cannot reach your SSH account's files there.
 
-If you intend to create a file, specify a new name under `/var/lib/dots-run` and ask the dot to stop if the file exists or the task disallows writes. To [check independently](#prove-that-the-dot-can-use-this-host), use the optional write test. A cloud task can impose a read-only filesystem even where the Linux account normally has write access. Keep the restrictions in place and report the exact error.
+If you intend to create a file, specify a new name under `/var/lib/dots-run` and ask the dot to stop if the file exists or the task disallows writes. To [check independently](#prove-that-the-dot-can-use-this-host), use the optional write test. A cloud task can impose a read-only filesystem even where the Linux account normally has write access.
+
+To diagnose a failure, ask the dot to run `id -un`, `pwd`, `test -x /var/lib/dots-run` and `test -w /var/lib/dots-run` in the same task and report each exit code. A 0 for `-x` and 1 for `-w` means the task can enter the directory but lacks write access there. Keep the restrictions in place. A new login or another grant will not change systemd's filesystem rules.
 
 ## What the dot can reach
 

@@ -71,6 +71,44 @@ def check_worker_home(env):
         assert os.fstat(scratch.fileno()).st_uid == os.getuid()
 
 
+def check_read_only_task(config):
+    """Run the same directory checks under an explicit read-only task policy."""
+    cwd = Path(config["home"]).as_uri()
+    with smoke.local_rpc(config, ["exec-server", "--concurrent-requests", "1", "--listen", "stdio"]) as (
+        request,
+        send,
+    ):
+        request(1, "initialize", {"clientName": "dots-worker-check"})
+        send({"method": "initialized", "params": {}})
+        test = "test ! -x /home && test -x /var/lib/dots-run && test ! -w /var/lib/dots-run"
+        started = request(
+            2,
+            "process/start",
+            dict(
+                processId="directories",
+                argv=["/bin/sh", "-c", test],
+                cwd=cwd,
+                env={"PATH": "/usr/bin:/bin"},
+                tty=False,
+                pipeStdin=False,
+                sandbox=smoke.readonly_sandbox(cwd),
+            ),
+        )
+        assert started.get("sandboxType") == "linuxSeccomp"
+        after = None
+        for number in range(3, 18):
+            event = request(
+                number,
+                "process/read",
+                dict(processId="directories", afterSeq=after, maxBytes=1024, waitMs=1000),
+            )
+            after = event["nextSeq"] - 1
+            if event["exited"]:
+                assert event.get("exitCode") == 0 and not event.get("sandboxDenied")
+                return
+        raise AssertionError("Read-only directory check timed out")
+
+
 def offline_executor(binary, args, env):
     assert os.getuid() == pwd.getpwnam(service.WORKER).pw_uid
     assert binary == service.BINARY and args[-2:] == ["--chatgpt-token-stdin", "--exit-on-stdin-close"]
@@ -88,7 +126,9 @@ def offline_executor(binary, args, env):
     command = subprocess.run([binary, "--version"], env=env, check=True, capture_output=True)
     assert b"codex-cli" in command.stdout
     cwd = os.getcwd()
-    result = smoke.exec_probe({"binary": str(binary), "home": cwd, "runtime": cwd}, restricted=True)
+    config = {"binary": str(binary), "home": cwd, "runtime": cwd}
+    result = smoke.exec_probe(config, restricted=True)
+    check_read_only_task(config)
     (service.RUNTIME / "worker/sandbox").write_text(result)
     path = service.RUNTIME / "worker/received"
     path.write_text(str(os.getpid()))

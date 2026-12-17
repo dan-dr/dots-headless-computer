@@ -113,6 +113,16 @@ def fetch(path, url, size, wanted, cache):
         raise SystemExit("Unexpected size or checksum for " + name)
 
 
+def image_directory():
+    """Large snapshots can exhaust a memory-limited runner when /tmp is tmpfs."""
+    location = Path(os.environ.get("TMPDIR") or "/var/tmp").resolve()
+    if not location.is_dir() or not os.access(location, os.W_OK | os.X_OK):
+        raise SystemExit("Set TMPDIR to a writable disk directory for the VM images.")
+    if shutil.disk_usage(location).free < 2 * 1024**3:
+        raise SystemExit("Set TMPDIR to a disk directory with at least 2 GiB free.")
+    return location
+
+
 def test_vm(tmp, arch, cache):
     cpu = "x86_64" if arch == "amd64" else "aarch64"
     qemu = "qemu-system-" + cpu
@@ -186,6 +196,8 @@ def test_vm(tmp, arch, cache):
         cwd=tmp,
         timeout=2100,
     )
+    if result.returncode == -9:
+        print("QEMU was killed. Check the memory limit and use a disk-backed TMPDIR.", flush=True)
     log = (tmp / "serial.log").read_text(errors="replace").splitlines()
     output = [line.partition("]: ")[2] for line in log if "cloud-init[" in line and "]: " in line]
     success = result.returncode == 0 and [s for s in output if s.startswith("===TEST-DONE:")] == [
@@ -207,5 +219,5 @@ if __name__ == "__main__":
     options = parser.parse_args()
     if os.getuid() == 0 or platform.system() != "Linux":
         raise SystemExit("Run as a regular Linux user, outside the test VM.")
-    with tempfile.TemporaryDirectory(prefix="dots-vm-") as work:
+    with tempfile.TemporaryDirectory(prefix="dots-vm-", dir=image_directory()) as work:
         test_vm(Path(work), options.arch, options.cache)
