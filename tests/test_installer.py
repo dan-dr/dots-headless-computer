@@ -37,6 +37,23 @@ def fake_archive(members):
     return output.getvalue()
 
 
+class InstallDocumentation(unittest.TestCase):
+    def test_instructions_match_the_pinned_release(self):
+        docs = Path(__file__).resolve().parents[1] / "docs"
+        tag = "rust-v" + release.VERSION
+        url = "https://github.com/openai/codex/releases/tag/" + tag
+        for name in ("usage.md", "protocol.md", "verification.md"):
+            with self.subTest(name=name):
+                text = (docs / name).read_text(encoding="utf-8")
+                if name == "verification.md":
+                    # Preserve the dated results from earlier versions.
+                    text = text.partition("## Current installer")[2].partition("\n## ")[0]
+                self.assertIn(url + ")", text)
+                if name == "protocol.md":
+                    links = text.split("https://github.com/openai/codex/blob/")[1:]
+                    self.assertTrue(links and all(link.startswith(tag + "/") for link in links))
+
+
 class Releases(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
