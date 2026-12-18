@@ -16,6 +16,8 @@ Start with a clean VM you control. A dot can run real commands there. Pick a ser
 
 A server behind Tailscale works like any other server with outbound internet access. Use your existing SSH alias or tailnet address to administer it. The installer does not change networking.
 
+**Where will the server run?** Closing the SSH terminal after setup leaves the system service running. A local VM still depends on the laptop underneath it. For access while your laptop is asleep, choose an independent server with its own internet connection.
+
 ## Choose a setup path
 
 Use **one** of these paths. Most owners can give [this prompt](../prompts/deploy.md) to an agent that runs on their laptop.
@@ -166,6 +168,7 @@ Run `sudo ./setup.sh start` and check `sudo ./setup.sh status`. If a token may h
 | Device sign-in unavailable or login rejected | Check device sign-in availability and account policy. Never copy browser cookies, pass tokens to an agent or substitute an API key. |
 | Prior attempt, timeout or unexpected response | Inspect ChatGPT Computers and existing state before deciding what happened. Preserve the attempt file. A POST may have succeeded even if the response was lost. |
 | Offline, disabled or restarting | Check the clock, disk space and outbound HTTPS and WebSockets. Use `systemctl show dots-headless-computer -p ActiveState -p SubState -p NRestarts -p Result`. Service output is suppressed to protect account data. |
+| Local VM stopped answering after sleep | Wake the host and wait for the VM to resume. Check `./deploy.sh --report my-server` from the original checkout. If connected, use a fresh task to confirm recovery. Avoid registering another computer. |
 | Online but “Open the app on this device” | Use `sudo ./setup.sh inspect` privately. If eligible and unattached, run the private wizard. Stop on a denial. |
 | HTTP 404, challenge, changed thread or blocked grant | Verify the exact active chat in the same workspace. Retry only a read-only inspection after access recovers. Never create a replacement computer to work around an error. |
 | Command or write denied | Check [where the file belongs](#where-to-put-files) and the task's permissions. Do not grant sudo, loosen permissions or disable the sandbox. |

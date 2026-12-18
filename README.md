@@ -1,6 +1,6 @@
 # dots-headless-computer
 
-Give your existing ChatGPT dot a Linux server where it can run commands and work with files. Your laptop can be off. The server needs no desktop app.
+Give your existing ChatGPT dot a Linux server where it can run commands and work with files. The server needs no desktop app. On a VPS, the connection can stay up while your laptop is off. A VM on your laptop pauses when its host sleeps.
 
 For example, ask your dot to run tests in a checkout on a VPS, check a build on ARM64 or inspect a log on a server behind Tailscale. It works under its own Linux account. You choose which dot gets access.
 
