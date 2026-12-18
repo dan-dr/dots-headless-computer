@@ -71,27 +71,50 @@ def check_worker_home(env):
         assert os.fstat(scratch.fileno()).st_uid == os.getuid()
 
 
-def check_read_only_task(config):
-    """Run the same directory checks under an explicit read-only task policy."""
+FILE_TASK = """
+import errno, os, sys
+from pathlib import Path
+path = Path(sys.argv[1])
+allowed = sys.argv[2] == "project"
+assert not os.access("/home", os.X_OK)
+assert os.access("/var/lib/dots-run", os.X_OK)
+assert not os.access("/var/lib/dots-run", os.W_OK)
+assert os.access(path.parent, os.W_OK) == allowed
+try:
+    with path.open("xb") as handle:
+        handle.write(b"native task")
+except OSError as error:
+    assert not allowed and error.errno in (errno.EROFS, errno.EACCES, errno.EPERM)
+else:
+    assert allowed
+"""
+
+
+def run_file_task(config, path, *, writable):
+    """Only the disposable test task can opt into writes in its empty project."""
     cwd = Path(config["home"]).as_uri()
+    sandbox = smoke.readonly_sandbox(cwd)
+    if writable:
+        entry = {"path": {"type": "path", "path": path.parent.as_uri()}, "access": "write"}
+        sandbox["permissions"]["file_system"]["entries"].append(entry)
     with smoke.local_rpc(config, ["exec-server", "--concurrent-requests", "1", "--listen", "stdio"]) as (
         request,
         send,
     ):
         request(1, "initialize", {"clientName": "dots-worker-check"})
         send({"method": "initialized", "params": {}})
-        test = "test ! -x /home && test -x /var/lib/dots-run && test ! -w /var/lib/dots-run"
+        mode = "project" if writable else "read-only"
         started = request(
             2,
             "process/start",
             dict(
                 processId="directories",
-                argv=["/bin/sh", "-c", test],
+                argv=[*service.PYTHON, "-c", FILE_TASK, str(path), mode],
                 cwd=cwd,
                 env={"PATH": "/usr/bin:/bin"},
                 tty=False,
                 pipeStdin=False,
-                sandbox=smoke.readonly_sandbox(cwd),
+                sandbox=sandbox,
             ),
         )
         assert started.get("sandboxType") == "linuxSeccomp"
@@ -106,7 +129,17 @@ def check_read_only_task(config):
             if event["exited"]:
                 assert event.get("exitCode") == 0 and not event.get("sandboxDenied")
                 return
-        raise AssertionError("Read-only directory check timed out")
+        raise AssertionError("Native file test timed out")
+
+
+def check_task_permissions(config):
+    with tempfile.TemporaryDirectory(dir=service.home(service.WORKER)) as project:
+        path = Path(project, "new-file")
+        run_file_task(config, path, writable=False)
+        assert not os.path.lexists(path)
+        run_file_task(config, path, writable=True)
+        assert path.is_file() and not path.is_symlink()
+        assert path.stat().st_uid == os.getuid() and path.read_bytes() == b"native task"
 
 
 def offline_executor(binary, args, env):
@@ -128,7 +161,7 @@ def offline_executor(binary, args, env):
     cwd = os.getcwd()
     config = {"binary": str(binary), "home": cwd, "runtime": cwd}
     result = smoke.exec_probe(config, restricted=True)
-    check_read_only_task(config)
+    check_task_permissions(config)
     (service.RUNTIME / "worker/sandbox").write_text(result)
     path = service.RUNTIME / "worker/received"
     path.write_text(str(os.getpid()))

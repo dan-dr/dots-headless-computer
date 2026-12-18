@@ -149,6 +149,7 @@ if __name__ == "__main__":
         print("PASS  Separate UIDs, private login, pipe, no effective capabilities.")
         print("PASS  Worker can write in /var/lib/dots-run and cannot traverse /home inside systemd.")
         print("PASS  A read-only native task can enter the worker home but reports it as unwritable.")
+        print("PASS  Native file creation failed read-only and succeeded with a writable project.")
         sandbox = (RUNTIME / "worker/sandbox").read_text()
         print(sandbox)
         assert sandbox.startswith("PASS  "), "The service could not run a restricted command."
