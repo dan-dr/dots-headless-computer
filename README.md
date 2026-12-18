@@ -4,7 +4,9 @@ Give your existing ChatGPT dot a Linux server where it can run commands and work
 
 For example, ask your dot to run tests in a checkout on a VPS, check a build on ARM64 or inspect a log on a server behind Tailscale. It works under its own Linux account. You choose which dot gets access.
 
-**Experimental.** An existing dot [ran commands and read a fresh file](docs/verification.md#live-debian-test) on a new Debian VM with no desktop. OpenAI [documents a desktop workflow](https://learn.chatgpt.com/docs/dots/computers-and-apps#connect-your-computers). This project uses the official Codex CLI and undocumented requests to register the computer and attach it to a dot. Those requests can change or be unavailable to your account.
+**Experimental.** OpenAI [documents a desktop workflow](https://learn.chatgpt.com/docs/dots/computers-and-apps#connect-your-computers). This project uses the official Codex CLI and undocumented requests to register the computer and attach it to a dot. Those requests can change or be unavailable to your account.
+
+An existing dot [ran commands and read a fresh file](docs/verification.md#live-debian-test) on a new Debian VM with Codex 0.178.0 and no desktop. The [current installer tests](docs/verification.md#current-installer) use a simulated account.
 
 ## Give this to your agent
 
@@ -14,7 +16,7 @@ Replace `my-server` with an SSH alias you already trust. Start with a fresh **De
 
 The agent runs [deploy.sh](deploy.sh). On a compatible host, you do two things.
 
-1. **Sign in.** The launcher opens the OpenAI device sign-in page in your default browser. Enter the short code from the private terminal there. Choose the account and workspace you use for your dot. Keep the code out of chat.
+1. **Sign in.** Your default browser opens the OpenAI device sign-in page. Enter the code from the private terminal on that page. Choose your dot’s account and workspace. Signing in saves a renewable login on the server. Keep the code out of chat.
 2. **Approve access.** Check the dot and computer names in the terminal. Answer `y` if they’re right. If the account has several dots, you may need to pick one. Existing verified access needs no new approval.
 
 Setup names the server, registers it once, enables the service at boot and checks the grant. The agent gets the result without seeing your login. The private terminal also prints an optional request to [test a real dot task](docs/usage.md#prove-that-the-dot-can-use-this-host).
@@ -29,7 +31,7 @@ Use **`/var/lib/dots-run`** for project files. The service hides `/home`, and th
 
 > On Debian-a1b2c3d4, create /var/lib/dots-run/hello.txt with the word hello, only if the file is absent. Read it back. If the task is read-only or access is denied, stop and tell me.
 
-Individual tasks can still be read-only. You can [verify a write independently](docs/usage.md#prove-that-the-dot-can-use-this-host) without changing permissions.
+If you see `Permission denied`, [check the exact folder in the same task](docs/usage.md#where-to-put-files). A task can be read-only even when the computer is online. You can also [verify a write independently](docs/usage.md#prove-that-the-dot-can-use-this-host).
 
 ## Run it yourself
 

@@ -120,7 +120,11 @@ Give your dot an absolute path under `/var/lib/dots-run` when you want to keep a
 
 If you intend to create a file, specify a new name under `/var/lib/dots-run` and ask the dot to stop if the file exists or the task disallows writes. To [check independently](#prove-that-the-dot-can-use-this-host), use the optional write test. A cloud task can impose a read-only filesystem even where the Linux account normally has write access.
 
-To diagnose a failure, ask the dot to run `id -un`, `pwd`, `test -x /var/lib/dots-run` and `test -w /var/lib/dots-run` in the same task and report each exit code. A 0 for `-x` and 1 for `-w` means the task can enter the directory but lacks write access there. Keep the restrictions in place. A new login or another grant will not change systemd's filesystem rules.
+To diagnose a failure, open the [original task](https://learn.chatgpt.com/docs/dots/tasks-and-memory) if available. Ask for the following checks there. Replace the directory with the exact parent of the file you tried to create.
+
+> In this task, run `id -un` and `pwd`. Report the exit codes of `test -x /var/lib/dots-run` and `test -w /var/lib/dots-run`. Do not create files or change permissions.
+
+Exit code 0 for `-x` and 1 for `-w` means the task can enter that directory but lacks write access there. A project subfolder can have different permissions from its parent. A separate read-only task can only tell you about its own access. Keep the restrictions in place. A new login or another grant will not change systemd's filesystem rules.
 
 ## What the dot can reach
 

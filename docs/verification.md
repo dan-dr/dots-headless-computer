@@ -7,7 +7,11 @@ read_when:
 
 ## Current installer
 
-New installations pin [Codex 0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0) for Linux x86-64 and ARM64. The [package manifest](../scripts/release.py) checks the archive and each installed file. The previous live task used 0.178.0.
+New installations pin [Codex 0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0) for Linux x86-64 and ARM64. The [package manifest](../scripts/release.py) checks the archive and each installed file. The [live dot test](#live-debian-test) used 0.178.0.
+
+On December 18, 2026 the [Debian 13 VM tests](#one-command-debian-test) passed on both architectures. They used the real CLI and systemd with a simulated account, workspace and registry. OpenSSH setup ran twice with one consent. The service restarted with the same test identity. Separate tests verified login renewal, reconnect after a dropped connection and a heartbeat after 30 seconds.
+
+The [file test](../tests/linux/service.py) runs the same command under two permissions. A read-only task cannot create the file. A task allowed to write in one temporary project under `/var/lib/dots-run` can create it. The test checks the owner and contents outside the task. Both tasks lack access to `/home`. Only the test sets these permissions. For a live dot, [check the actual task](usage.md#where-to-put-files).
 
 ## December 17, 2026
 
