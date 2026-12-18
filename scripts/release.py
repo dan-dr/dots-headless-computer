@@ -13,7 +13,7 @@ import urllib.request
 
 from connector import checksum, require
 
-VERSION = "0.178.0"
+VERSION = "0.179.0"
 RELEASE = f"https://github.com/openai/codex/releases/download/rust-v{VERSION}"
 HOSTS = {"github.com", "release-assets.githubusercontent.com", "objects.githubusercontent.com"}
 
@@ -27,25 +27,25 @@ class Package:
 
 PACKAGES = {
     "x86_64": Package(
-        195735218,
-        "493626d618ba486c9322d273f475d28ab55d45301c4827f148b702a39377a84d",
+        197932681,
+        "415bdd1152999b6d54c36986fb8f0b6fcf0ed6dfd1fdeab6f3137273cf1eb3cf",
         {
-            "bin/codex": (308552632, "fd1a66f8a2b9da897fab5da8918ed8fa34c821e16ab15c1ecf3dc82dce89d3f4"),
-            "codex-package.json": (246, "2e93772f38a756811cce68a102e28e897cca45b4091fceaaa747d82449b069f2"),
+            "bin/codex": (313966136, "edfc602904a8b44824d8741ee1c38574ba880734157e17181de72aa56deac316"),
+            "codex-package.json": (246, "aa51f89d3d0484559db38acff9454c53d2395fe70ec02be8a4de0cdafa99ab9a"),
             "codex-path/rg": (5220648, "a60f4ad2206cb0234c077d9789231fd8a0f9895ff2e2dbbb3d2c944dc14b2613"),
             "codex-resources/bwrap": (
                 492984,
-                "512b7d47b27de10e13e86525a03d43c1a85422021b013bb15dc6384ae51f6425",
+                "91a245ea678a7ae642f383a22576c3c476d0d6d3e2321a553f3ed8d4d487ed74",
             ),
         },
     ),
     "aarch64": Package(
-        197392908,
-        "bff839b7a3e92e73b3258f3edf5c518ce2c14d25541430f1e74f8bbb2fcaeb5c",
+        199794820,
+        "2e03124a73bd05e332fca1d82beccdcdc05890ec3629fba919aa4044bec7d179",
         {
-            "bin/codex": (303571488, "fc56ff3620a5b77ec2514f989311e9fcfd5ecef297d2bd8586fa88fa39ee3511"),
-            "codex-package.json": (247, "42dfd7ea6daa510bd7ba0f71e1b904869debbfbdcfc9af7bef080515a2421467"),
-            "codex-path/rg": (4400648, "f27e3e91d65cb9c31bbc607444a9d315ad5657ac4f2794991832d5d1f9e8b2f7"),
+            "bin/codex": (309405088, "ee3d5dc0b4aa3dd3ad758d580b91dac0e88a464d24e49c4e506d965969bbf6ac"),
+            "codex-package.json": (247, "bf836fc0ed496df9733f6985857a51aae6b298aff19a38f0068f68869a326f78"),
+            "codex-path/rg": (4371944, "f2d163ba909715818890c754b4faef6cff0d67025b503577a4700f8177b8dc12"),
             "codex-resources/bwrap": (
                 529304,
                 "0d784834f1674ff02aee25b42f2cbcfd27c5305863806cd6475d0eac8e33c378",

@@ -5,9 +5,13 @@ read_when:
 
 # What has actually run
 
+## Current installer
+
+New installations pin [Codex 0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0) for Linux x86-64 and ARM64. The [package manifest](../scripts/release.py) checks the archive and each installed file. The previous live task used 0.178.0.
+
 ## December 17, 2026
 
-The installer pins [Codex 0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0) for Linux x86-64 and ARM64. Its [package manifest](../scripts/release.py) checks the archive and each installed file. The inspected desktop package was `26.1212.41730`. The desktop and the pinned Linux CLI are separate builds.
+These tests used [Codex 0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0). The inspected desktop package was `26.1212.41730`. The desktop and Linux CLI are separate builds.
 
 | Environment | Result | What it establishes |
 | --- | --- | --- |
@@ -31,7 +35,7 @@ The installer pins [Codex 0.178.0](https://github.com/openai/codex/releases/tag/
 
 ### Live Debian test
 
-The VM ran the pinned Linux CLI as a system service without a desktop. The owner signed in through the official device page and used an earlier wizard that asked for a computer name and a private dot link. The registry reported connected. The selected dot’s computer list confirmed task permission. Other attachments stayed in place.
+The VM ran Codex 0.178.0 as a system service without a desktop. The owner signed in through the official device page and used an earlier wizard that asked for a computer name and a private dot link. The registry reported connected. The selected dot’s computer list confirmed task permission. Other attachments stayed in place.
 
 After approval, the installer wrote 16 random hex digits to `/run/dots-headless-computer/verification.txt`. We sent the existing dot the computer name, the path and three commands. The request omitted the expected value. We checked the reply against the VM through a separate management channel.
 
@@ -80,7 +84,7 @@ For the real account check, follow the [private wizard](usage.md#owner-handoff).
 
 ### Test SSH without a ChatGPT account
 
-Use a **second fresh Debian 13 cloud VM** with a `debian` user that already has passwordless sudo. It needs OpenSSH client and server, Python 3, `unshare`, `ip`, the [prerequisites](usage.md#requirements) and a checkout readable by `debian`. Stage the matching [Codex Linux package](https://github.com/openai/codex/releases/tag/rust-v0.178.0) at an absolute path without spaces. Run from the repository root.
+Use a **second fresh Debian 13 cloud VM** with a `debian` user that already has passwordless sudo. It needs OpenSSH client and server, Python 3, `unshare`, `ip`, the [prerequisites](usage.md#requirements) and a checkout readable by `debian`. Stage the matching [Codex Linux package](https://github.com/openai/codex/releases/tag/rust-v0.179.0) at an absolute path without spaces. Run from the repository root.
 
 ```sh
 sudo ./tests/linux/ssh.sh --disposable /srv/media/package.tar.gz

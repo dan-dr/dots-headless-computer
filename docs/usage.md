@@ -56,7 +56,9 @@ sudo ./setup.sh provision
 
 To try the executor without installing a service, use `./setup.sh smoke` as a regular user. It needs an executable temporary filesystem. It downloads and checks the pinned package, starts a logged-out app-server and runs `uname -m` twice. The second command requests read-only files and restricted networking. The temporary home is discarded. Both `smoke` and `prepare` return exit code 3 if the executor rejects the restricted command. Setup stops before sign-in.
 
-To use a cached release on Linux, pass `--archive /absolute/path/to/package.tar.gz` to `smoke`, `prepare`, `provision` or the private wizard. Use the architecture's `codex-package-*-unknown-linux-musl.tar.gz` from [Codex 0.178.0](https://github.com/openai/codex/releases/tag/rust-v0.178.0). Both paths use the same [size and SHA-256 checks](../scripts/release.py).
+To use a cached release on Linux, pass `--archive /absolute/path/to/package.tar.gz` to `smoke`, `prepare`, `provision` or the private wizard. Use the architecture's `codex-package-*-unknown-linux-musl.tar.gz` from [Codex 0.179.0](https://github.com/openai/codex/releases/tag/rust-v0.179.0). Both paths use the same [size and SHA-256 checks](../scripts/release.py).
+
+**Already connected?** Updating the checkout on your laptop does not update the server. Keep the checkout you deployed. If a newer one reports a mismatch, use your original checkout or run `sudo /opt/dots-headless-computer/setup.sh status` on the server. For a computer installed from the previous public pin, see [the 0.178.0 instructions](https://github.com/dan-dr/dots-headless-computer/tree/f75e652efd55f1cc9f3f1c3a51c8326b0f892d25). Do not register a replacement to resolve a version mismatch.
 
 ## Ubuntu 24.04
 

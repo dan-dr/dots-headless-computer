@@ -19,7 +19,7 @@ exec-server       -> outbound connection   -> ChatGPT environment service
 Authorized task   <-> native transport     <-> commands and files on Linux
 ```
 
-OpenAI's [computer setup](https://learn.chatgpt.com/docs/dots/computers-and-apps#connect-your-computers) uses the desktop app. The enrollment and grant routes below are observations from desktop version `26.1212.41730`, checked in December 2026. They may change independently of the [Codex release](https://github.com/openai/codex/releases/tag/rust-v0.178.0). See [what was tested](verification.md) before relying on them.
+OpenAI's [computer setup](https://learn.chatgpt.com/docs/dots/computers-and-apps#connect-your-computers) uses the desktop app. The enrollment and grant routes below are observations from desktop version `26.1212.41730`, checked in December 2026. They may change independently of the [Codex release](https://github.com/openai/codex/releases/tag/rust-v0.179.0). See [what was tested](verification.md) before relying on them.
 
 ## 1. Identify the owner
 
@@ -62,7 +62,7 @@ codex exec-server --concurrent-requests 1
   --environment-id <saved-id> --chatgpt-token-stdin --exit-on-stdin-close
 ```
 
-[Native startup](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/exec-server-cli/src/config.rs) checks the token input. The [remote transport](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/exec-server/src/remote.rs) registers the executor's public key and opens an outbound rendezvous connection. Native code handles the [encrypted relay and authorization](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/exec-server/src/relay.rs), heartbeats and reconnects. There is no inbound executor listener and no periodic message to the dot.
+[Native startup](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server-cli/src/config.rs) checks the token input. The [remote transport](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server/src/remote.rs) registers the executor's public key and opens an outbound rendezvous connection. Native code handles the [encrypted relay and authorization](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server/src/relay.rs), heartbeats and reconnects. There is no inbound executor listener and no periodic message to the dot.
 
 The [loopback test](../tests/linux/transport.py) saw the first WebSocket ping about 30 seconds after reconnection on both supported architectures. The status check reads `GET /cloud/environment/{environment_id}/status` under the registry's `/api` base. A connected registry entry establishes transport availability. The next step checks whether a particular dot may use it.
 
@@ -88,7 +88,7 @@ The desktop can display an online remote computer with a disabled approval actio
 
 ## 5. Run a task
 
-The [native executor](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/exec-server/README.md) implements process and file operations. A task may face a more restrictive [process policy](https://github.com/openai/codex/blob/rust-v0.178.0/codex-rs/exec-server/src/process_sandbox.rs) than the service itself. A successful read does not predict write access. Output and readable data can reach the cloud. The worker has no login shell session or user systemd manager by default.
+The [native executor](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server/README.md) implements process and file operations. A task may face a more restrictive [process policy](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server/src/process_sandbox.rs) than the service itself. A successful read does not predict write access. Output and readable data can reach the cloud. The worker has no login shell session or user systemd manager by default.
 
 The desktop also tracks environment readiness and project metadata. This service implements neither a desktop workspace provider nor a GUI. A [live Debian test](verification.md#live-debian-test) confirmed that a dot can run commands and read a file without the desktop readiness loop. A fresh task from the intended dot is the end-to-end check.
 
