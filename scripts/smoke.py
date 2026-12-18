@@ -16,10 +16,10 @@ from release import VERSION
 
 
 @contextlib.contextmanager
-def local_rpc(config, args):
+def local_rpc(config, args, *, env=None):
     child = subprocess.Popen(
         native_args(config) + args,
-        env=environment(config),
+        env=environment(config) if env is None else env,
         cwd=config["home"],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,

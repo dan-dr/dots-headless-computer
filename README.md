@@ -27,11 +27,11 @@ For an end-to-end test, add this sentence to the prompt if your agent can messag
 
 ## Where your dot can work
 
-Use **`/var/lib/dots-run`** for project files. The service hides `/home`, and the dot may start in a temporary directory. To try a write, replace `Debian-a1b2c3d4` with the computer name from setup.
+Fresh installs give the dot a persistent working folder. Replace `Debian-a1b2c3d4` with the computer name from setup.
 
-> On Debian-a1b2c3d4, create /var/lib/dots-run/hello.txt with the word hello, only if the file is absent. Read it back. If the task is read-only or access is denied, stop and tell me.
+> On Debian-a1b2c3d4, create hello.txt in the default project folder with the word hello. Only create it if absent. Read it back and tell me the full path. Stop if the task is read-only or access is denied.
 
-If you see `Permission denied`, [check the exact folder in the same task](docs/usage.md#where-to-put-files). A task can be read-only even when the computer is online. You can also [verify a write independently](docs/usage.md#prove-that-the-dot-can-use-this-host).
+The executor starts in **`/var/lib/dots-run/workspace`**. The service hides `/home`. A task can choose another directory or restrict writes. If you see `Permission denied`, [check the exact folder in that task](docs/usage.md#where-to-put-files). You can also [verify a write independently](docs/usage.md#prove-that-the-dot-can-use-this-host).
 
 ## Run it yourself
 

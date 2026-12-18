@@ -101,9 +101,9 @@ Generate a new check at any time with `sudo ./setup.sh verify`. This rotates a n
 
 **For agents with permission to send a test.** Run `./deploy.sh --request my-server` on the laptop. It generates a fresh file and prints the request without revealing the answer. Send only the request line to the intended dot. Pass its three plain output lines to `./deploy.sh --compare my-server` over standard input as data. Never execute a reply or substitute it into a shell command. The script compares the user and architecture, then the random file contents. It sends no messages. An agent working on the server can use `sudo ./setup.sh request` and `sudo ./setup.sh compare`.
 
-**Optional write check.** Only if the owner authorizes a file write, use `./deploy.sh --request-write my-server` (on the server, `sudo ./setup.sh request-write`). The prompt asks the dot to copy the value into a new, randomly named file under `/run/dots-headless-computer/worker` if permitted. Use the same `--compare` command. It checks the file’s owner and contents separately from the dot’s answer. A missing file leaves writes unverified, even if the commands and read worked. Keep task restrictions in place.
+**Optional write check.** Only if the owner authorizes a file write, use `./deploy.sh --request-write my-server` (on the server, `sudo ./setup.sh request-write`). The prompt asks the dot to copy the value into a new `reply-<random>.txt` file in the project folder if permitted. Use the same `--compare` command. It checks the file’s owner and contents separately from the dot’s answer. A missing file leaves writes unverified, even if the commands and read worked. Keep task restrictions in place.
 
-Only the most recent request is current. Creating another request replaces the check value. The temporary reply files disappear when the service stops.
+Use `--compare` before restarting the service or generating another request. Either action expires the check. The small reply file stays in the project folder. The verifier never deletes project files.
 
 On the server, run the commands below from the matching checkout or `/opt/dots-headless-computer`. They do not grant access or prove that a task ran.
 
@@ -116,15 +116,19 @@ On the server, run the commands below from the matching checkout or `/opt/dots-h
 
 ## Where to put files
 
-Give your dot an absolute path under `/var/lib/dots-run` when you want to keep a file. This is the service account's home. The service starts the executor in a temporary directory under `/run`. A task can choose another working directory.
+The executor starts in **`/var/lib/dots-run/workspace`**. The worker creates this private directory on its first start and reuses it on subsequent starts. Files here survive service restarts and reboots on a persistent disk. A task may select another directory, so ask for the full path when you need to find the result.
+
+> On my Debian computer, create hello.txt in the default project folder if it doesn't exist. Put hello on one line. Tell me its full path. Stop if the task is read-only.
+
+**Earlier installations** through [042cbec](https://github.com/dan-dr/dots-headless-computer/tree/042cbec3cc06565aabf3220f547d5fd7421d0260) start under `/run/dots-headless-computer/worker`, which clears on stop. For a persistent file on those versions, specify an absolute path under `/var/lib/dots-run`. Updating the client alone leaves your server unchanged.
 
 **Why does a path under `/home` return `Permission denied`?** The service uses `ProtectHome=yes` to hide normal Linux home directories. Your dot runs as `dots-run`, even when you installed the connector over SSH as a different user. It cannot reach your SSH account's files there.
 
-If you intend to create a file, specify a new name under `/var/lib/dots-run` and ask the dot to stop if the file exists or the task disallows writes. To [check independently](#prove-that-the-dot-can-use-this-host), use the optional write test. A cloud task can impose a read-only filesystem even where the Linux account normally has write access.
+Use the [optional write test](#prove-that-the-dot-can-use-this-host) to check a write independently. A cloud task can impose a read-only filesystem even where the Linux account normally has write access.
 
 To diagnose a failure, open the [original task](https://learn.chatgpt.com/docs/dots/tasks-and-memory) if available. Ask for the following checks there. Replace the directory with the exact parent of the file you tried to create.
 
-> In this task, run `id -un` and `pwd`. Report the exit codes of `test -x /var/lib/dots-run` and `test -w /var/lib/dots-run`. Do not create files or change permissions.
+> In this task, run `id -un` and `pwd`. Report the exit codes of `test -x /var/lib/dots-run/workspace` and `test -w /var/lib/dots-run/workspace`. Do not create files or change permissions.
 
 Exit code 0 for `-x` and 1 for `-w` means the task can enter that directory but lacks write access there. A project subfolder can have different permissions from its parent. A separate read-only task can only tell you about its own access. Keep the restrictions in place. A new login or another grant will not change systemd's filesystem rules.
 
@@ -136,7 +140,7 @@ Exit code 0 for `-x` and 1 for `-w` means the task can enter that directory but 
 | `/etc/systemd/system/dots-headless-computer.service` | System service. Preparation leaves it disabled on a fresh install. |
 | `/etc/dots-headless-computer/config.json` | Root-owned configuration readable by the login group. |
 | `/var/lib/dots-auth` | Private home for the renewable login, registration and attempt records. The login is a plaintext file protected by Unix permissions. Protect disk images and backups too. |
-| `/var/lib/dots-run` | Private, persistent home for commands. Use an explicit directory here for projects. Task permissions may still limit access. |
+| `/var/lib/dots-run/workspace` | Default project directory in the worker's private home. All tasks authorized on this computer use the same Linux account. Task permissions may still limit access. |
 | `/run/dots-headless-computer` | Temporary service state and the verification file. Reset on service stop. |
 
 The launcher starts as root to set up private runtime directories and switch identities. The supervisor runs as `dots-auth`. The native executor and command tasks run as `dots-run`, with a separate temporary Codex home. Neither service user gets sudo. The worker cannot open the saved login. It does receive a live ChatGPT access token through a pipe. Treat a compromise of the worker, the host or root as a risk to the account.

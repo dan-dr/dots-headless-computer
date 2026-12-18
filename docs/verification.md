@@ -11,7 +11,7 @@ New installations pin [Codex 0.179.0](https://github.com/openai/codex/releases/t
 
 On December 18, 2026 the [Debian 13 VM tests](#one-command-debian-test) passed on both architectures. They used the real CLI and systemd with a simulated account, workspace and registry. OpenSSH setup ran twice with one consent. The service restarted with the same test identity. Separate tests verified login renewal, reconnect after a dropped connection and a heartbeat after 30 seconds.
 
-The [file test](../tests/linux/service.py) runs the same command under two permissions. A read-only task cannot create the file. A task allowed to write in one temporary project under `/var/lib/dots-run` can create it. The test checks the owner and contents outside the task. Both tasks lack access to `/home`. Only the test sets these permissions. For a live dot, [check the actual task](usage.md#where-to-put-files).
+The [file test](../tests/linux/service.py) reads the starting directory from the native handshake. It asks for the same relative filename twice. The read-only task must fail to create it. A task with permission to write in `/var/lib/dots-run/workspace` must succeed. Both tasks must lack access to `/home`. The [service test](../tests/linux/verify.py) checks the file after worker exit and a service restart. Only the test sets these permissions. For a live dot, [check the actual task](usage.md#where-to-put-files).
 
 ## December 17, 2026
 
@@ -48,7 +48,7 @@ After approval, the installer wrote 16 random hex digits to `/run/dots-headless-
 | `id -un` and `uname -m` | The dot returned `dots-run` and `x86_64`. |
 | File read | All 16 digits matched the guest file. |
 | Home directories | A later request to create a file under `/home` returned `Permission denied`. The service hides that directory. |
-| Worker directory | In a read-only task, the dot started in `/run/dots-headless-computer/worker`. It could enter [the worker's home](usage.md#where-to-put-files) but `test -w` returned 1. That task attempted no write. |
+| Worker directory | On this earlier build, the dot started in `/run/dots-headless-computer/worker`. It could enter the worker's home but `test -w` returned 1. That read-only task attempted no write. The [new default folder](usage.md#where-to-put-files) has yet to be tested by a live dot. |
 
 **Open checks.** Automatic discovery and the shorter desktop handoff have been tested with a simulated account. We have yet to run them together on a live account. The host CLI can control an Unkernel tab, but a cloud dot task may be unable to reach the socket.
 

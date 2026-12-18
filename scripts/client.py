@@ -20,7 +20,7 @@ HOST = re.compile(r"(?:[a-zA-Z0-9_][a-zA-Z0-9_.-]*@)?[a-zA-Z0-9_][a-zA-Z0-9_.-]{
 SETUP = "/opt/dots-headless-computer/setup.sh"
 SYSTEM_PATH = "/usr/bin:/bin:/usr/local/bin"
 WORKSPACE_HINT = (
-    "Use /var/lib/dots-run for project files. The service hides /home. Individual tasks may be read-only."
+    "Default project folder: /var/lib/dots-run/workspace. The service hides /home. Tasks may be read-only."
 )
 SILENT = dict(
     stdin=subprocess.DEVNULL,
@@ -222,10 +222,8 @@ def main():
             )
         print("Requested a private window. Use setup.sh report on Linux after approval.")
         return 0
-    result = private_session(command)
-    if result == 0:
-        print(WORKSPACE_HINT)
-    return result
+    # The remote installer knows its working directory, including on earlier releases.
+    return private_session(command)
 
 
 if __name__ == "__main__":

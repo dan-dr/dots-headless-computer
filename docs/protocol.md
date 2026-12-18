@@ -88,11 +88,15 @@ The desktop can display an online remote computer with a disabled approval actio
 
 ## 5. Run a task
 
+After dropping privileges, the worker opens `/var/lib/dots-run/workspace` as a directory without following symlinks. It checks for the worker UID and mode `0700` and starts the executor there. Its Codex home and logs stay under the temporary service directory. The launcher leaves project trust and task policy unchanged.
+
+The [executor handshake](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server/README.md#initialize) reports a starting directory in `environmentInfo.cwd`. The client supplies a directory for each command. Choosing the default folder gives relative paths a persistent destination when the task uses it. It grants no extra permissions.
+
 The [native executor](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server/README.md) implements process and file operations. A task may face a more restrictive [process policy](https://github.com/openai/codex/blob/rust-v0.179.0/codex-rs/exec-server/src/process_sandbox.rs) than the service itself. A successful read does not predict write access. Output and readable data can reach the cloud. The worker has no login shell session or user systemd manager by default.
 
 The desktop also tracks environment readiness and project metadata. This service implements neither a desktop workspace provider nor a GUI. A [live Debian test](verification.md#live-debian-test) confirmed that a dot can run commands and read a file without the desktop readiness loop. A fresh task from the intended dot is the end-to-end check.
 
-[proof.py](../scripts/proof.py) creates a fresh read-only file and prints a task that omits its contents. The verifier checks the three returned lines against the local user, CPU architecture and file. With an explicit write test, a root-owned record binds a separate random filename to that challenge. A reader running as `dots-run` checks the reply without printing its contents. It rejects symlinks, extra hard links, unexpected owners and mismatched data. These checks help catch a stale answer or a task on the wrong host. Another process with the same account could produce the file.
+[proof.py](../scripts/proof.py) creates a fresh read-only file and prints a task that omits its contents. The verifier checks the three returned lines against the local user, CPU architecture and file. With an explicit write test, a root-owned record binds a separate random filename to that challenge. A helper running as `dots-run` checks that the name is unused in the workspace before printing the prompt. Afterward it checks the file without printing its contents. It rejects symlinks, extra hard links, unexpected owners and mismatched data. These checks help catch a stale answer or a task on the wrong host. Another process with the same account could produce the file.
 
 ## Reconnect and login renewal
 

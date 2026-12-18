@@ -184,6 +184,8 @@ def probe(directory, server):
     threading.Thread(target=server.serve_forever, daemon=True).start()
     codex = directory / ".codex"
     codex.mkdir()
+    workspace = directory / "workspace"
+    workspace.mkdir(mode=0o700)
     args = [
         str(service.BINARY),
         "-c",
@@ -210,7 +212,7 @@ def probe(directory, server):
         RUST_LOG="off",
     )
     process = subprocess.Popen(
-        args, cwd=directory, env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
+        args, cwd=workspace, env=env, stdin=subprocess.PIPE, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE
     )
     try:
         process.stdin.write(server.token.encode() + b"\n")
@@ -230,6 +232,7 @@ def probe(directory, server):
         process.stdin.close()
         assert process.wait(timeout=15) == 0
         assert not (codex / "auth.json").exists()
+        assert not (workspace / ".codex").exists()
         print("PASS  Closing the login pipe stopped the executor without saving the synthetic login.")
     finally:
         server.finished.set()

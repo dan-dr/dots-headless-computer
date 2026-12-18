@@ -15,7 +15,7 @@ import tempfile
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import release
 from connector import require, write_private_json
-from service import PYTHON, WORKER, run_as
+from service import PYTHON, WORKER, WORKSPACE, enter_workspace, run_as
 
 
 def proof_request(path, name, reply_path=None):
@@ -59,8 +59,8 @@ def generate(runtime, name=None, *, reveal, write=False):
     body = (value + "\n").encode()
     reply_path = None
     if write:
-        reply_path = runtime / "worker" / ("reply-" + secrets.token_hex(8) + ".txt")
-        require(not os.path.lexists(reply_path), "Reply path already exists. Request a fresh task.")
+        reply_path = WORKSPACE / ("reply-" + secrets.token_hex(8) + ".txt")
+        require(check_reply(reply_path), "Cannot confirm an empty reply path. Check the worker workspace.")
         write_private_json(
             runtime / "write-check.json",
             {
@@ -93,7 +93,7 @@ def reply_for(runtime, expected):
         return None
     name = record["reply"]
     require(re.fullmatch(r"reply-[0-9a-f]{16}\.txt", name), "Unexpected reply name")
-    return runtime / "worker" / name
+    return WORKSPACE / name
 
 
 def matches_reply(path, expected):
@@ -117,11 +117,13 @@ def matches_reply(path, expected):
         os.close(fd)
 
 
-def verify_reply(path, expected):
+def check_reply(path, expected=None):
+    """Check absence or exact contents in the worker's own directory, never as root."""
+    require(path.parent == WORKSPACE, "Invalid workspace path")
     result = subprocess.run(
-        PYTHON + [str(Path(__file__).resolve()), str(path)],
+        PYTHON + [str(Path(__file__).resolve()), "absent" if expected is None else "compare", path.name],
         **run_as(WORKER),
-        input=expected,
+        input=b"" if expected is None else expected,
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
         timeout=10,
@@ -147,22 +149,30 @@ def compare(runtime, lines):
     if reply_path is None:
         print("Write access untested.")
     else:
-        verified = verify_reply(reply_path, expected)
+        verified = check_reply(reply_path, expected)
         print("Worker reply file matches." if verified else "Write unverified. No matching worker file.")
         require(verified, "Write unverified. Leave task restrictions in place.")
     require(ok_command and ok_read, "Reply mismatch. Check the computer and task.")
 
 
 if __name__ == "__main__":
-    if os.getuid() == 0 or len(sys.argv) != 2 or sys.stdin.isatty():
+    if os.getuid() == 0 or len(sys.argv) != 3 or sys.stdin.isatty():
         raise SystemExit(2)
     try:
-        path = Path(sys.argv[1])
+        action, name = sys.argv[1:]
+        if not re.fullmatch(r"reply-[0-9a-f]{16}\.txt", name):
+            raise SystemExit(2)
+        enter_workspace()
+        path = Path(name)
+        if action == "absent":
+            try:
+                path.lstat()
+            except FileNotFoundError:
+                raise SystemExit(0) from None
+            raise SystemExit(1)
         expected = sys.stdin.buffer.read(18)
-        if not re.fullmatch(r"reply-[0-9a-f]{16}\.txt", path.name) or not re.fullmatch(
-            rb"[0-9a-f]{16}\n", expected
-        ):
+        if action != "compare" or not re.fullmatch(rb"[0-9a-f]{16}\n", expected):
             raise SystemExit(2)
         raise SystemExit(0 if matches_reply(path, expected) else 1)
-    except OSError:
+    except (OSError, RuntimeError):
         raise SystemExit(1) from None

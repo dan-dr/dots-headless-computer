@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import pwd
 import resource
+import secrets
 import subprocess
 import sys
 import tempfile
@@ -63,6 +64,10 @@ def check_worker_home(env):
     """Test the service's filesystem view before any additional per-task restrictions."""
     project = service.home(service.WORKER)
     assert project == Path("/var/lib/dots-run") == Path(env["HOME"])
+    assert Path.cwd() == service.WORKSPACE == project / "workspace"
+    assert Path(env["CODEX_HOME"]) == service.RUNTIME / "worker/.codex"
+    assert Path(env["XDG_RUNTIME_DIR"]) == service.RUNTIME / "worker"
+    assert not (service.WORKSPACE / ".codex").exists()
     assert not os.access("/home", os.X_OK)
     with tempfile.TemporaryFile(dir=project) as scratch:
         scratch.write(b"worker")
@@ -76,6 +81,7 @@ import errno, os, sys
 from pathlib import Path
 path = Path(sys.argv[1])
 allowed = sys.argv[2] == "project"
+assert path.parent == Path(".") and Path.cwd() == Path("/var/lib/dots-run/workspace")
 assert not os.access("/home", os.X_OK)
 assert os.access("/var/lib/dots-run", os.X_OK)
 assert not os.access("/var/lib/dots-run", os.W_OK)
@@ -90,18 +96,18 @@ else:
 """
 
 
-def run_file_task(config, path, *, writable):
-    """Only the disposable test task can opt into writes in its empty project."""
-    cwd = Path(config["home"]).as_uri()
+def run_file_task(config, env, path, *, writable):
+    """Run a relative-path command using the native executor's advertised directory."""
+    cwd = service.WORKSPACE.as_uri()
     sandbox = smoke.readonly_sandbox(cwd)
     if writable:
         entry = {"path": {"type": "path", "path": path.parent.as_uri()}, "access": "write"}
         sandbox["permissions"]["file_system"]["entries"].append(entry)
-    with smoke.local_rpc(config, ["exec-server", "--concurrent-requests", "1", "--listen", "stdio"]) as (
-        request,
-        send,
-    ):
-        request(1, "initialize", {"clientName": "dots-worker-check"})
+    args = ["exec-server", "--concurrent-requests", "1", "--listen", "stdio"]
+    with smoke.local_rpc(config, args, env=env) as (request, send):
+        response = request(1, "initialize", {"clientName": "dots-worker-check"})
+        advertised = response["environmentInfo"]["cwd"]
+        assert advertised.rstrip("/") == cwd
         send({"method": "initialized", "params": {}})
         mode = "project" if writable else "read-only"
         started = request(
@@ -109,8 +115,8 @@ def run_file_task(config, path, *, writable):
             "process/start",
             dict(
                 processId="directories",
-                argv=[*service.PYTHON, "-c", FILE_TASK, str(path), mode],
-                cwd=cwd,
+                argv=[*service.PYTHON, "-c", FILE_TASK, path.name, mode],
+                cwd=advertised,
                 env={"PATH": "/usr/bin:/bin"},
                 tty=False,
                 pipeStdin=False,
@@ -132,14 +138,15 @@ def run_file_task(config, path, *, writable):
         raise AssertionError("Native file test timed out")
 
 
-def check_task_permissions(config):
-    with tempfile.TemporaryDirectory(dir=service.home(service.WORKER)) as project:
-        path = Path(project, "new-file")
-        run_file_task(config, path, writable=False)
-        assert not os.path.lexists(path)
-        run_file_task(config, path, writable=True)
-        assert path.is_file() and not path.is_symlink()
-        assert path.stat().st_uid == os.getuid() and path.read_bytes() == b"native task"
+def check_task_permissions(config, env):
+    path = service.WORKSPACE / ("native-" + secrets.token_hex(8))
+    run_file_task(config, env, path, writable=False)
+    assert not os.path.lexists(path)
+    run_file_task(config, env, path, writable=True)
+    assert path.is_file() and not path.is_symlink()
+    assert path.stat().st_uid == os.getuid() and path.read_bytes() == b"native task"
+    assert not (service.WORKSPACE / ".codex").exists()
+    (service.RUNTIME / "worker/created").write_text(path.name)
 
 
 def offline_executor(binary, args, env):
@@ -158,10 +165,10 @@ def offline_executor(binary, args, env):
     assert sys.stdin.buffer.readline() == TOKEN.encode() + b"\n"
     command = subprocess.run([binary, "--version"], env=env, check=True, capture_output=True)
     assert b"codex-cli" in command.stdout
-    cwd = os.getcwd()
-    config = {"binary": str(binary), "home": cwd, "runtime": cwd}
+    runtime = env["XDG_RUNTIME_DIR"]
+    config = {"binary": str(binary), "home": runtime, "runtime": runtime}
     result = smoke.exec_probe(config, restricted=True)
-    check_task_permissions(config)
+    check_task_permissions(dict(config, home=os.getcwd()), env)
     (service.RUNTIME / "worker/sandbox").write_text(result)
     path = service.RUNTIME / "worker/received"
     path.write_text(str(os.getpid()))

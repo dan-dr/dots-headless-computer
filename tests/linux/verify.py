@@ -115,7 +115,8 @@ def write_proof_as_worker():
     answer = f"{service.WORKER}\n{install.release.machine()}\n".encode() + challenge
     expected = install.task_proof.reply_for(RUNTIME, challenge)
     assert str(expected) in request.getvalue() and challenge.decode().strip() not in request.getvalue()
-    assert not install.task_proof.verify_reply(expected, challenge)
+    assert expected.parent == service.WORKSPACE
+    assert not install.task_proof.check_reply(expected, challenge)
     # The worker must read the source itself and can only create an absent file.
     command = [
         *service.PYTHON,
@@ -125,10 +126,25 @@ def write_proof_as_worker():
         str(expected),
     ]
     subprocess.run(command, **service.run_as(service.WORKER), check=True)
+    assert not install.task_proof.check_reply(expected)
     install.task_proof.compare(RUNTIME, answer)
     assert expected.stat().st_uid == pwd.getpwnam(service.WORKER).pw_uid
     print("PASS  Optional write check confirmed separate worker file and contents.")
-    return expected
+    return expected, challenge
+
+
+def project_file():
+    name = (RUNTIME / "worker/created").read_text()
+    assert name.startswith("native-") and name.isascii() and name[7:].isalnum() and len(name) == 23
+    return service.WORKSPACE / name
+
+
+def confirm_persistence(path, metadata, reply, challenge):
+    assert os.path.samestat(metadata, path.lstat())
+    assert path.read_bytes() == b"native task"
+    assert install.task_proof.check_reply(reply, challenge)
+    assert not (RUNTIME / "verification.txt").exists()
+    assert not (RUNTIME / "write-check.json").exists()
 
 
 def verify_stop():
@@ -155,13 +171,20 @@ if __name__ == "__main__":
         assert sandbox.startswith("PASS  "), "The service could not run a restricted command."
         assert proof_as_worker() != proof_as_worker()
         print("PASS  Fresh check values can be read by the worker.")
-        disposable = write_proof_as_worker()
+        reply, challenge = write_proof_as_worker()
+        path = project_file()
+        metadata = path.lstat()
+        assert path.is_file() and not path.is_symlink()
+        assert metadata.st_uid == pwd.getpwnam(service.WORKER).pw_uid
+        print("PASS  Native executor advertised the persistent workspace and used a relative filename.")
         os.kill(first, signal.SIGTERM)
         second = wait_for_pair(first)
-        assert not disposable.exists()
+        confirm_persistence(path, metadata, reply, challenge)
         print("PASS  systemd restarted the supervisor after the test worker exited.")
         systemctl("restart")
         wait_for_pair(second)
+        confirm_persistence(path, metadata, reply, challenge)
+        print("PASS  Native file and worker reply survived both restarts. Temporary state expired.")
         print("PASS  Service restart with the same synthetic identity.")
     finally:
         systemctl("stop")

@@ -236,7 +236,7 @@ def main():
         "--request", action="store_true", help="Create a fresh task check and print only its request"
     )
     group.add_argument(
-        "--request-write", action="store_true", help="Also request one new reply file if authorized"
+        "--request-write", action="store_true", help="Also request one new workspace file if authorized"
     )
     group.add_argument(
         "--compare", action="store_true", help="Compare three result lines from stdin on the target"

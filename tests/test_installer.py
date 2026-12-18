@@ -375,6 +375,20 @@ class Setup(unittest.TestCase):
         self.events.stage_config.assert_not_called()
         self.events.start.assert_not_called()
 
+    def test_owner_sees_project_folder_after_connection(self):
+        with patch("builtins.print") as announce:
+            self.wizard([])
+        folders = [
+            call.args[0] for call in announce.call_args_list if "Default project folder" in call.args[0]
+        ]
+        self.assertEqual(
+            folders,
+            [
+                "Default project folder: /var/lib/dots-run/workspace. The service hides /home. "
+                "Tasks may be read-only."
+            ],
+        )
+
     def test_fresh_wizard_installs_then_connects_then_verifies(self):
         self.wizard([])
         names = [(name, args) for name, args, _ in self.events.mock_calls]

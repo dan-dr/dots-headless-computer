@@ -37,6 +37,7 @@ from service import (
     RUNTIME,
     UNIT,
     WORKER,
+    WORKSPACE,
     dedicated,
     home,
     read_config,
@@ -553,6 +554,7 @@ def setup_owner(archive, *, private_link):
         )
         name = stage_config()
     as_login("connect-link" if private_link else "connect")
+    print(f"Default project folder: {WORKSPACE}. The service hides /home. Tasks may be read-only.")
     proof(name)
 
 

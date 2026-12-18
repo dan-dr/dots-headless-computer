@@ -33,6 +33,27 @@ def home(user):
     return Path("/var/lib") / user
 
 
+WORKSPACE = home(WORKER) / "workspace"
+
+
+def enter_workspace(*, create=False):
+    """Only call after dropping privileges. Never follow or repair a substituted directory."""
+    require(os.getuid() == dedicated(WORKER).pw_uid, "Workspace requires the worker account")
+    if create:
+        WORKSPACE.mkdir(mode=0o700, exist_ok=True)
+    fd = os.open(WORKSPACE, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        info = os.fstat(fd)
+        require(
+            info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o700,
+            "Expected a private worker workspace",
+        )
+        os.fchdir(fd)
+        require(Path.cwd() == WORKSPACE, "Workspace changed during startup")
+    finally:
+        os.close(fd)
+
+
 def dedicated(user):
     account = pwd.getpwnam(user)
     group = grp.getgrgid(account.pw_gid)
@@ -120,7 +141,8 @@ def worker(identity):
         RUST_LOG="off",
         PATH=str(PACKAGE / "codex-path") + ":/usr/bin:/bin",
     )
-    os.chdir(runtime)
+    # Advertise a persistent working directory. This does not grant writes to a task.
+    enter_workspace(create=True)
     args = [
         str(BINARY),
         "-c",

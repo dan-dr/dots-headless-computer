@@ -20,7 +20,7 @@ import install
 
 
 class Browser(unittest.TestCase):
-    def test_owner_gets_project_path_only_after_success(self):
+    def test_client_leaves_project_path_to_the_installed_version(self):
         for result in (0, 1):
             with (
                 patch.object(sys, "argv", ["connect.sh", "my-server"]),
@@ -30,7 +30,7 @@ class Browser(unittest.TestCase):
                 contextlib.redirect_stdout(io.StringIO()) as output,
             ):
                 self.assertEqual(client.main(), result)
-            self.assertEqual(client.WORKSPACE_HINT in output.getvalue(), result == 0)
+            self.assertNotIn(client.WORKSPACE_HINT, output.getvalue())
 
     def test_empty_pty_read_ends_the_session_even_on_older_mac_python(self):
         watcher = Mock()
@@ -202,7 +202,7 @@ class Deployment(unittest.TestCase):
             deploy.deploy("my-server", report_only=True)
         self.assertNotIn(client.WORKSPACE_HINT, self.output.getvalue())
         deploy.deploy("my-server", report_only=True)
-        self.assertIn("/var/lib/dots-run", self.output.getvalue())
+        self.assertIn("/var/lib/dots-run/workspace", self.output.getvalue())
         self.assertIn("read-only", self.output.getvalue())
         self.window.assert_not_called()
 
