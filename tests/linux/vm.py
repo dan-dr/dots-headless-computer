@@ -123,18 +123,29 @@ def image_directory():
     return location
 
 
-def test_vm(tmp, arch, cache):
-    cpu = "x86_64" if arch == "amd64" else "aarch64"
-    qemu = "qemu-system-" + cpu
-    for tool in [qemu, "genisoimage", "git", *([] if cache else ["curl"])]:
-        if not shutil.which(tool):
-            raise SystemExit(f"Missing {tool}. See docs/verification.md.")
+def machine_options(arch, kvm):
+    if kvm:
+        if arch != "amd64" or platform.machine() != "x86_64":
+            raise SystemExit("--kvm requires an AMD64 guest and x86-64 Linux host.")
+        if not Path("/dev/kvm").is_char_device() or not os.access("/dev/kvm", os.R_OK | os.W_OK):
+            raise SystemExit("No access to /dev/kvm. Omit --kvm to use software emulation.")
+        return ["-machine", "pc", "-cpu", "host", "-accel", "kvm"]
     args = ["-machine", "pc", "-cpu", "max"]
     if arch == "arm64":
         bios = Path("/usr/share/qemu-efi-aarch64/QEMU_EFI.fd")
         if not bios.is_file():
             raise SystemExit("Install qemu-efi-aarch64 before the ARM64 test.")
         args = ["-machine", "virt", "-cpu", "cortex-a72", "-bios", str(bios)]
+    return [*args, "-accel", "tcg,tb-size=96"]
+
+
+def test_vm(tmp, arch, cache, kvm=False):
+    cpu = "x86_64" if arch == "amd64" else "aarch64"
+    qemu = "qemu-system-" + cpu
+    for tool in [qemu, "genisoimage", "git", *([] if cache else ["curl"])]:
+        if not shutil.which(tool):
+            raise SystemExit(f"Missing {tool}. See docs/verification.md.")
+    args = machine_options(arch, kvm)
     if subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT):
         raise SystemExit("Use a clean checkout. Only committed files enter the test VM.")
     if (
@@ -164,14 +175,12 @@ def test_vm(tmp, arch, cache):
         cwd=tmp,
         check=True,
     )
-    print("Starting the disposable guest. Debian may wait two minutes for networking.", flush=True)
+    print("Starting the disposable guest with", "KVM" if kvm else "TCG", flush=True)
     print("After the VM shuts down, the results will appear here.", flush=True)
     result = subprocess.run(
         [
             qemu,
             *args,
-            "-accel",
-            "tcg,tb-size=96",
             "-smp",
             "2",
             "-m",
@@ -216,8 +225,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("arch", nargs="?", choices=tuple(IMAGES), default="amd64")
     parser.add_argument("--cache", type=Path, help="Local directory with both pinned assets. No download.")
+    parser.add_argument("--kvm", action="store_true", help="Use hardware acceleration on x86-64 Linux.")
     options = parser.parse_args()
     if os.getuid() == 0 or platform.system() != "Linux":
         raise SystemExit("Run as a regular Linux user, outside the test VM.")
     with tempfile.TemporaryDirectory(prefix="dots-vm-", dir=image_directory()) as work:
-        test_vm(Path(work), options.arch, options.cache)
+        test_vm(Path(work), options.arch, options.cache, options.kvm)
