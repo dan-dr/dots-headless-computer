@@ -36,4 +36,12 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends genisoimage qemu-system-x86 qemu-system-arm qemu-efi-aarch64
       - name: Run SSH, systemd and native transport tests in Debian
-        run: ./tests/linux/vm.sh ${{ matrix.arch }}
+        env:
+          GUEST: ${{ matrix.arch }}
+        run: |
+          if [ "$GUEST" = amd64 ] && [ -c /dev/kvm ] && getent group kvm >/dev/null &&
+             sudo -n -u "$(id -un)" -g kvm -- test -w /dev/kvm; then
+            # Only this invocation gets the KVM group. The guest runner refuses root.
+            exec sudo -n -u "$(id -un)" -g kvm -- ./tests/linux/vm.sh amd64 --kvm
+          fi
+          exec ./tests/linux/vm.sh "$GUEST"

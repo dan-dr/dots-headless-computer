@@ -11,6 +11,39 @@ vm = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(vm)
 
 
+class Acceleration(unittest.TestCase):
+    def test_default_still_emulates_both_guests(self):
+        x86 = vm.machine_options("amd64", False)
+        self.assertEqual(x86, ["-machine", "pc", "-cpu", "max", "-accel", "tcg,tb-size=96"])
+        with patch.object(Path, "is_file", return_value=True):
+            arm = vm.machine_options("arm64", False)
+        self.assertIn("cortex-a72", arm)
+        self.assertIn("-bios", arm)
+        self.assertEqual(arm[-2:], ["-accel", "tcg,tb-size=96"])
+
+    def test_acceleration_requires_compatible_architectures(self):
+        for host, guest in [("aarch64", "amd64"), ("x86_64", "arm64")]:
+            with patch.object(vm.platform, "machine", return_value=host), self.assertRaises(SystemExit):
+                vm.machine_options(guest, True)
+
+    def test_device_access_checked_before_download(self):
+        with (
+            patch.object(vm.platform, "machine", return_value="x86_64"),
+            patch.object(Path, "is_char_device", return_value=True) as device,
+            patch.object(vm.os, "access", return_value=True) as access,
+        ):
+            expected = ["-machine", "pc", "-cpu", "host", "-accel", "kvm"]
+            self.assertEqual(vm.machine_options("amd64", True), expected)
+            access.assert_called_once_with("/dev/kvm", os.R_OK | os.W_OK)
+            access.return_value = False
+            with self.assertRaisesRegex(SystemExit, "No access"):
+                vm.machine_options("amd64", True)
+            device.return_value = False
+            access.return_value = True
+            with self.assertRaisesRegex(SystemExit, "No access"):
+                vm.machine_options("amd64", True)
+
+
 class ImageStorage(unittest.TestCase):
     def test_prefers_disk_and_respects_explicit_temp_directory(self):
         with (

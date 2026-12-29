@@ -64,6 +64,13 @@ From a clean Git clone on Linux, run this as a regular user. Choose `arm64` inst
 ./tests/linux/vm.sh amd64
 ```
 
+For hardware acceleration on an x86-64 Linux host where your regular user already
+has read and write access to `/dev/kvm`, add `--kvm`. The default remains software
+emulation. The hosted AMD64 job selects KVM when available and uses the KVM group
+for that invocation only. The ARM64 job still uses software emulation. Both paths
+boot the same pinned images with the same checks, snapshot mode and no guest NIC.
+An explicit KVM request fails if the device or architecture is unsuitable.
+
 This boots a fresh [Debian 13 cloud image](https://cloud.debian.org/images/cloud/trixie/20261209-2687/) in QEMU and runs the SSH, owner, systemd and transport tests below. It uses the committed files from `git archive`. The guest has no network adapter, shared folders or real account. Debian can spend two minutes waiting for networking before the tests start. Expect several more minutes for the checks. The test removes its temporary disk when it exits. Look for `===TEST-DONE:0===`.
 
 Allow about 540 MB of downloads, 2 GiB of temporary disk and 2 GiB of RAM. The host needs Python 3.9+, Git, curl, `genisoimage` and `qemu-system-x86` or `qemu-system-arm`. For ARM64 it also needs `qemu-efi-aarch64`. The [CI workflow](../.github/workflows/checks.yml) installs the runner tools on a disposable host. You can avoid downloads by adding `--cache /path/to/dir` with both dated Debian and Codex files under their upstream filenames. The [runner](../tests/linux/vm.py) checks file sizes and digests before boot.
