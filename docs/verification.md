@@ -66,8 +66,9 @@ From a clean Git clone on Linux, run this as a regular user. Choose `arm64` inst
 
 For hardware acceleration on an x86-64 Linux host where your regular user already
 has read and write access to `/dev/kvm`, add `--kvm`. The default remains software
-emulation. The hosted AMD64 job selects KVM when available and uses the KVM group
-for that invocation only. The ARM64 job still uses software emulation. Both paths
+emulation. The hosted AMD64 job selects KVM when available. If necessary it
+grants the runner user temporary access to the device on the disposable runner
+and removes that entry on exit. The ARM64 job still uses software emulation. Both paths
 boot the same pinned images with the same checks, snapshot mode and no guest NIC.
 An explicit KVM request fails if the device or architecture is unsuitable.
 

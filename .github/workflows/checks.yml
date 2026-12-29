@@ -34,14 +34,24 @@ jobs:
       - name: Install distribution VM tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends genisoimage qemu-system-x86 qemu-system-arm qemu-efi-aarch64
+          sudo apt-get install -y --no-install-recommends acl genisoimage qemu-system-x86 qemu-system-arm qemu-efi-aarch64
       - name: Run SSH, systemd and native transport tests in Debian
         env:
           GUEST: ${{ matrix.arch }}
         run: |
-          if [ "$GUEST" = amd64 ] && [ -c /dev/kvm ] && getent group kvm >/dev/null &&
-             sudo -n -u "$(id -un)" -g kvm -- test -w /dev/kvm; then
-            # Only this invocation gets the KVM group. The guest runner refuses root.
-            exec sudo -n -u "$(id -un)" -g kvm -- ./tests/linux/vm.sh amd64 --kvm
+          if [ "$GUEST" != amd64 ] || [ ! -c /dev/kvm ]; then
+            echo "No native KVM device for $GUEST. Using emulation."
+            exec ./tests/linux/vm.sh "$GUEST"
           fi
-          exec ./tests/linux/vm.sh "$GUEST"
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            exec ./tests/linux/vm.sh amd64 --kvm
+          fi
+          # Limit access to the runner user on this disposable hosted VM.
+          uid=$(id -u)
+          if sudo -n setfacl -m "u:$uid:rw" /dev/kvm; then
+            trap 'sudo -n setfacl -x "u:$uid" /dev/kvm' EXIT
+            ./tests/linux/vm.sh amd64 --kvm
+          else
+            echo "KVM access unavailable. Using emulation."
+            exec ./tests/linux/vm.sh amd64
+          fi
