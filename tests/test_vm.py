@@ -1,5 +1,6 @@
 """Verify the offline VM runner's host checks without booting a guest."""
 
+import base64
 import importlib.util
 import os
 from pathlib import Path
@@ -45,13 +46,18 @@ class Acceleration(unittest.TestCase):
 
 
 class OfflineNetwork(unittest.TestCase):
-    def test_disconnected_guest_only_masks_the_network_wait(self):
+    def test_disconnected_guest_only_conditions_the_network_wait(self):
         nic, network, option, value = vm.OFFLINE_NETWORK
         self.assertEqual((nic, network, option), ("-nic", "none", "-smbios"))
-        prefix, service, content = value.partition("systemd.extra-unit.")
-        self.assertEqual(prefix, "type=11,value=io.systemd.credential:")
-        self.assertTrue(service)
-        self.assertEqual(content, "systemd-networkd-wait-online.service=")
+        prefix = (
+            "type=11,value=io.systemd.credential.binary:"
+            "systemd.unit-dropin.systemd-networkd-wait-online.service="
+        )
+        self.assertTrue(value.startswith(prefix))
+        self.assertEqual(
+            base64.b64decode(value[len(prefix) :], validate=True),
+            b"[Unit]\nConditionPathExistsGlob=/sys/class/net/*/device\n",
+        )
 
 
 class ImageStorage(unittest.TestCase):
