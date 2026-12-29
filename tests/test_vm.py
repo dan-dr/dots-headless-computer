@@ -44,6 +44,16 @@ class Acceleration(unittest.TestCase):
                 vm.machine_options("amd64", True)
 
 
+class OfflineNetwork(unittest.TestCase):
+    def test_disconnected_guest_only_masks_the_network_wait(self):
+        nic, network, option, value = vm.OFFLINE_NETWORK
+        self.assertEqual((nic, network, option), ("-nic", "none", "-smbios"))
+        prefix, service, content = value.partition("systemd.extra-unit.")
+        self.assertEqual(prefix, "type=11,value=io.systemd.credential:")
+        self.assertTrue(service)
+        self.assertEqual(content, "systemd-networkd-wait-online.service=")
+
+
 class ImageStorage(unittest.TestCase):
     def test_prefers_disk_and_respects_explicit_temp_directory(self):
         with (
