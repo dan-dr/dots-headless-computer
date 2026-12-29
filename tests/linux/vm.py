@@ -1,6 +1,7 @@
 """Run a clean Git revision under QEMU without sharing the host network, accounts or files."""
 
 import argparse
+import base64
 import hashlib
 import os
 from pathlib import Path
@@ -29,6 +30,17 @@ IMAGES = {
         "18d7f2f32f7b8ed54fb73357c14609c8dea4314f5a0c79b5cf6835bcf72a4911",
     ),
 }
+# Loopback has no device link. Only wait for a network if there is an actual
+# NIC in this guest. Use a drop-in so the distribution's unit remains intact.
+NETWORK_CONDITION = b"[Unit]\nConditionPathExistsGlob=/sys/class/net/*/device\n"
+OFFLINE_NETWORK = (
+    "-nic",
+    "none",
+    "-smbios",
+    "type=11,value=io.systemd.credential.binary:"
+    "systemd.unit-dropin.systemd-networkd-wait-online.service="
+    + base64.b64encode(NETWORK_CONDITION).decode("ascii"),
+)
 CLOUD = """#cloud-config
 power_state:
   mode: poweroff
@@ -43,6 +55,12 @@ runcmd:
     set -eu
     trap 'rc=$?; echo ===TEST-DONE:$rc===' EXIT
     echo ===TEST-BEGIN===
+    read -r uptime idle < /proc/uptime
+    unit=systemd-networkd-wait-online.service
+    state=$(systemctl show -p LoadState --value "$unit")
+    condition=$(systemctl show -p ConditionResult --value "$unit")
+    echo "===TEST-BOOT: uptime=$uptime wait-online=$state condition=$condition==="
+    test "$state" != bad-setting
     mkdir /srv/media /srv/release
     mount -o ro LABEL=cidata /srv/media
     cd /srv/release
@@ -190,8 +208,7 @@ def test_vm(tmp, arch, cache, kvm=False):
             "file=base.qcow2,if=virtio,format=qcow2",
             "-drive",
             "file=disk.iso,if=virtio,format=raw,readonly=on",
-            "-nic",
-            "none",
+            *OFFLINE_NETWORK,
             "-display",
             "none",
             "-monitor",
